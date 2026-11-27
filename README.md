@@ -29,7 +29,7 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 
 ## 🌟 Overview
 
-**Wanderlust** is designed to provide travelers and hosts with an intuitive lodging marketplace experience. The application implements standard RESTful design principles, robust asynchronous error handling, relational data modeling with Mongoose (one-to-many relationships with listings and reviews), and schema validation on both client and server sides.
+**Wanderlust** is designed to provide travelers and hosts with an intuitive lodging marketplace experience. The application implements modular RESTful routing with Express Router, session-backed flash notifications, robust asynchronous error handling, relational data modeling with Mongoose (one-to-many relationships between listings and reviews with cascading delete cleanup), and schema validation on both client and server sides.
 
 ---
 
@@ -37,15 +37,20 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 
 - **Listing Management (Full CRUD)**:
   - **Create**: Add new properties with custom titles, descriptions, pricing, locations, and images.
-  - **Read**: Explore all property listings in a responsive card grid, or click into a listing for detailed views.
-  - **Update**: Edit existing listing details via pre-filled forms.
-  - **Delete**: Remove listings safely with automatic redirection.
+  - **Read**: Explore all property listings in a responsive card grid, or click into a listing for detailed views (with flash error redirection if a listing ID is not found).
+  - **Update**: Edit existing listing details via pre-filled forms and redirect back to the listing's detail page.
+  - **Delete**: Remove listings safely with automatic redirection and cascading deletion of associated reviews.
 - **Reviews & Ratings System**:
   - Leave reviews with star ratings (1 to 5) and custom comments for any property.
   - View all community reviews presented in a clean, multi-column card layout on the listing details page.
   - Delete individual reviews with automatic Mongoose `$pull` reference cleanup from the parent listing.
+- **Modular Express Routing**:
+  - Clean separation of concerns with dedicated router modules in `routes/listings.js` and `routes/review.js` (using `mergeParams: true` for nested review routes).
+- **Session & Flash Notifications**:
+  - Cookie-based session management powered by `express-session`.
+  - Dismissible success and error alert banners rendered via `connect-flash` and `views/includes/flash.ejs` for listing creation, updates, deletions, and missing-listing lookups.
 - **Responsive & Modern UI**:
-  - Templating powered by `ejs-mate` layouts and modular EJS partials (Navbar, Footer).
+  - Templating powered by `ejs-mate` layouts and modular EJS partials (Navbar, Footer, Flash alerts).
   - Modern styling using Bootstrap and custom typography (Google Sans, Font Awesome).
   - Currency localized display in Indian Rupees (INR).
 - **Client & Server Validation**:
@@ -64,9 +69,11 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 
 ### **Backend**
 - **Node.js** - Asynchronous event-driven JavaScript runtime environment
-- **Express.js** - Fast, minimalist web framework
+- **Express.js** - Fast, minimalist web framework with modular `express.Router()`
 - **MongoDB** - NoSQL document database
 - **Mongoose** - Elegant MongoDB object modeling for Node.js
+- **Express-Session** - Session middleware for managing user sessions and cookies
+- **Connect-Flash** - Flash message middleware for displaying one-time success/error alerts
 - **Joi** - Powerful schema description language and data validator
 - **Method-Override** - HTTP verb simulation (`PATCH`, `DELETE`) for HTML forms
 
@@ -87,29 +94,33 @@ AirBnb/
 │   ├── data.js               # Sample listing dataset
 │   └── index.js              # Script to populate MongoDB with initial data
 ├── models/                   # Mongoose schemas and data models
-│   ├── listing.js            # Listing model definition (with reviews ref)
+│   ├── listing.js            # Listing model definition (with reviews ref & cascade delete hook)
 │   └── review.js             # Review model definition
 ├── public/                   # Static assets served by Express
 │   ├── css/
 │   │   └── style.css         # Custom layout, card, and navbar styles
 │   └── js/
 │       └── validateForm.js   # Client-side form validation script
+├── routes/                   # Modular Express Router handlers
+│   ├── listings.js           # Listing CRUD routes, validation, and flash messages
+│   └── review.js             # Nested review routes and validation (mergeParams)
 ├── utils/                    # Helper utilities
 │   ├── ExpressError.js       # Custom error class
 │   └── wrapAsync.js          # Async wrapper middleware for route handlers
 ├── views/                    # EJS templates
 │   ├── includes/             # Shared partials
+│   │   ├── flash.ejs         # Dismissible success & error flash alert partial
 │   │   ├── footer.ejs        # Footer component with links & social icons
 │   │   └── navbar.ejs        # Responsive navigation bar
 │   ├── layouts/
-│   │   └── boilerplate.ejs   # Base layout with CDN links & boilerplate markup
+│   │   └── boilerplate.ejs   # Base layout with CDN links, flash partial, & boilerplate markup
 │   └── listings/             # Listing view templates
 │       ├── edit.ejs          # Edit listing form
 │       ├── error.ejs         # Error display page
 │       ├── index.ejs         # All listings catalog page
 │       ├── new.ejs           # Create listing form
 │       └── show.ejs          # Listing details view with review form & list
-├── app.js                    # Application entry point and route configurations
+├── app.js                    # Entry point: DB connection, session/flash setup, router mounting & error middleware
 ├── schema.js                 # Joi validation schemas (listings & reviews)
 ├── package.json              # Project metadata, scripts, and dependencies
 ├── .gitignore                # Git ignore rules
@@ -120,26 +131,26 @@ AirBnb/
 
 ## 🧭 RESTful Routes
 
-The application follows standard REST architectural conventions:
+The application follows standard REST architectural conventions, organized into modular routers in `routes/listings.js` and `routes/review.js`:
 
-### Listings Routes
+### Listings Routes (`/listings`)
 
 | HTTP Method | Route | Description | Action / View |
 |:---|:---|:---|:---|
 | **GET** | `/` | Root health check | Simple landing message |
 | **GET** | `/listings` | Display list of all listings | `views/listings/index.ejs` |
 | **GET** | `/listings/new` | Form to create a new listing | `views/listings/new.ejs` |
-| **POST** | `/listings` | Create a new listing | Database insert & redirect to `/listings` |
-| **GET** | `/listings/:id` | Show specific listing & populated reviews | `views/listings/show.ejs` |
+| **POST** | `/listings` | Create a new listing | Validate, insert into DB, flash success & redirect to `/listings` |
+| **GET** | `/listings/:id` | Show specific listing & populated reviews | Render `views/listings/show.ejs` (or flash error & redirect to `/listings` if missing) |
 | **GET** | `/listings/:id/edit` | Form to edit an existing listing | `views/listings/edit.ejs` |
-| **PATCH** | `/listings/:id` | Update a specific listing | Database update & redirect to `/listings` |
-| **DELETE** | `/listings/:id` | Delete a specific listing | Database delete & redirect to `/listings` |
+| **PATCH** | `/listings/:id` | Update a specific listing | Validate, update DB, flash success & redirect to `/listings/:id` |
+| **DELETE** | `/listings/:id` | Delete a specific listing | Delete listing & associated reviews, flash success & redirect to `/listings` |
 
-### Reviews Routes
+### Reviews Routes (`/listings/:id/reviews`)
 
 | HTTP Method | Route | Description | Action / View |
 |:---|:---|:---|:---|
-| **POST** | `/listings/:id/reviews` | Create a new review for a listing | Insert review, push ref to listing & redirect to `/listings/:id` |
+| **POST** | `/listings/:id/reviews` | Create a new review for a listing | Validate, insert review, push ref to listing & redirect to `/listings/:id` |
 | **DELETE** | `/listings/:id/reviews/:reviewId` | Delete a review from a listing | Remove review document, `$pull` ref from listing & redirect to `/listings/:id` |
 
 ---
@@ -222,12 +233,13 @@ http://localhost:8080/listings
   Forms use Bootstrap validation styles alongside custom validation logic in `public/js/validateForm.js` to prevent submitting empty or invalid inputs.
 
 - **Server-Side Validation**:
-  - Listings incoming requests are validated against `listingSchema` in `schema.js`.
-  - Reviews incoming requests are validated against `reviewSchema` in `schema.js` (requiring ratings between 1 and 5 and comments).
+  - Incoming listing requests are validated by `validateListing` in `routes/listings.js` against `listingSchema` in `schema.js`.
+  - Incoming review requests are validated by `validateReview` in `routes/review.js` against `reviewSchema` in `schema.js` (requiring ratings between 1 and 5 and comments).
   - Any malformed data immediately triggers a `400 Bad Request` with descriptive error details.
 
-- **Global Error Handling**:
-  All asynchronous controller operations are wrapped in `wrapAsync` to funnel unhandled exceptions to the centralized error middleware in `app.js`, which renders `views/listings/error.ejs` with appropriate status codes and error messages.
+- **Global Error Handling & Flash Feedback**:
+  - Asynchronous route handlers use `wrapAsync` to forward exceptions to the centralized error middleware in `app.js`, which renders `views/listings/error.ejs` with status codes and error messages.
+  - Session-backed flash messages (`express-session` + `connect-flash`) surface operation feedback via `res.locals.success` / `res.locals.error` and `views/includes/flash.ejs`.
 
 ---
 
