@@ -4,6 +4,7 @@
   <h3><%=listing.title %></h3>
   <div class="listing-card mt-3">
   <img src="<%=listing.image %>" class="card-img-top list-img" alt="Listing image">
+  <p>Owned By :-<i><%=listing.owner.username %></i></p>
   <div class="card-body">
     <p class="card-text">
        <%= listing.description %><br>
@@ -17,13 +18,16 @@
 </div> 
 <div class="row">
     <div class="col-8 offset-2">
+      <% if (currUser && currUser._id.equals(listing.owner._id)) { %>
            <div class="btns d-flex gap-3 mb-4">
                <a href="/listings/<%=listing.id %>/edit" class="btn btn-dark edit-btn">Edit Listing</a>
                <form action="/listings/<%=listing.id %>?_method=DELETE" method="POST">
                 <button type="submit" class="btn btn-dark edit-btn">Delete</button>
                </form>
            </div>
+      <% } %>
            <hr>
+           <% if(currUser) {%>
            <form action="/listings/<%=listing.id %>/reviews" method="POST" novalidate data-bs-validate>
               <h4>Add some reviews</h4>
               <br>
@@ -38,13 +42,14 @@
               </div>
               <button type="submit">Submit</button>
            </form>
+           <% } %>
            <hr>
            <h4>All Reviews</h4>
            <div class="row">
             <% for (review of listing.reviews) { %>
               <div class="card col-5 mb-3 ms-3">
                 <div class="card-body">
-                  <h5 class="card-title">John Doe</h5>
+                  <h5 class="card-title"><%=review.author.username %></h5>
                   <p class="card-text"><%= review.rating %> stars</p>
                   <p class="card-text"><%= review.comment %></p>
               </div>

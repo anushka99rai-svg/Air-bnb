@@ -7,9 +7,14 @@ const MONGO_URL="mongodb://127.0.0.1:27017/wanderlust";
 const Listing=require("./models/listing.js");
 const methodOverride=require("method-override");
 const engine=require("ejs-mate");
+const passport=require("passport");
+const LocalStratergy=require("passport-local");
+const User=require("./models/user.js");
+const passportLocalMongoose=require("passport-local-mongoose");
 
-const listings=require("./routes/listings.js");
-const reviews=require("./routes/review.js");
+const listingRoute=require("./routes/listings.js");
+const reviewRoute=require("./routes/review.js");
+const userRoute=require("./routes/user.js");
 
 const session=require("express-session");
 const flash= require("connect-flash");
@@ -50,14 +55,32 @@ app.get("/",(req,res)=>{
 app.use(session(sessionOptions));
 app.use(flash());
 
+app.use(passport.initialize());
+app.use(passport.session());
+passport.use(new LocalStratergy(User.authenticate()));
+
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
+
 app.use((req,res,next)=>{
     res.locals.success=req.flash("success");
     res.locals.error=req.flash("error");
+    res.locals.currUser=req.user;
     next();
 })
 
-app.use("/listings",listings);
-app.use("/listings/:id/reviews",reviews);
+// app.get("/demouser",async (req,res)=>{
+//    const demoUser=new User({
+//     email:"student@gmail.com",
+//     username:"delta-student"
+//    });
+//    let newUser=await User.register(demoUser,"password");
+//    res.send(newUser);
+// });
+
+app.use("/listings",listingRoute);
+app.use("/listings/:id/reviews",reviewRoute);
+app.use("/",userRoute);
 
 app.all(/.*/,(req,res,next)=>{
     next(new ExpressError(404,"Page not found !"));

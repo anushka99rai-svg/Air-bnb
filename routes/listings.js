@@ -4,6 +4,7 @@ const Listing=require("../models/listing.js");
 const wrapAsync=require("../utils/wrapAsync.js");
 const ExpressError=require("../utils/ExpressError.js");
 const {listingSchema}=require("../schema.js");
+const {isLoggedIn,isOwner}=require("../middleware.js");
 
 const validateListing=(req,res,next)=>{
      let {error}=listingSchema.validate(req.body);
@@ -20,13 +21,15 @@ router.get("/",wrapAsync(async (req,res)=>{
     res.render("listings/index.ejs",{allListings});
 }))
 
-router.get("/new",(req,res)=>{
+router.get("/new",isLoggedIn,(req,res)=>{
+    console.log(req.user);
     res.render("listings/new.ejs");
 })
 
-router.post("/",validateListing,wrapAsync(async(req,res)=>{
+router.post("/",validateListing,isLoggedIn,wrapAsync(async(req,res)=>{
     let {title,description,image,price,location,country}=req.body;
     let newListing=new Listing(req.body.listing);
+    newListing.owner=req.user._id;
     await newListing.save();
     req.flash("success","New Listing created !!");
     res.redirect("/listings");
@@ -34,7 +37,7 @@ router.post("/",validateListing,wrapAsync(async(req,res)=>{
 
 router.get("/:id",wrapAsync(async (req,res)=>{
     let {id} = req.params;
-    let listing=await Listing.findById(id).populate("reviews");
+    let listing=await Listing.findById(id).populate({path:"reviews",populate:{path:"author"}}).populate("owner");
     if(!listing){
         req.flash("error","Listing you searched for does not exist");
         return res.redirect("/listings");
@@ -42,13 +45,13 @@ router.get("/:id",wrapAsync(async (req,res)=>{
     res.render("listings/show.ejs",{listing});
 }))
 
-router.get("/:id/edit",wrapAsync(async (req,res)=>{
+router.get("/:id/edit",isLoggedIn,isOwner,wrapAsync(async (req,res)=>{
     let {id}=req.params;
     let listing= await Listing.findById(id);
     res.render("listings/edit.ejs",{listing});
 }))
 
-router.patch("/:id",validateListing,wrapAsync(async(req, res)=>{
+router.patch("/:id",validateListing,isLoggedIn,isOwner,wrapAsync(async(req, res)=>{
     let{id}=req.params;
     // let {title,description,price,image,loaction, country, }=req.body.listing;
     let listing=await Listing.findByIdAndUpdate(id,{...req.body.listing});
@@ -56,7 +59,7 @@ router.patch("/:id",validateListing,wrapAsync(async(req, res)=>{
     res.redirect(`/listings/${id}`);
 }))
 
-router.delete("/:id",wrapAsync(async(req,res)=>{
+router.delete("/:id",isLoggedIn,isOwner,wrapAsync(async(req,res)=>{
   let {id}=req.params;
   await Listing.findByIdAndDelete(id);
   console.log("Removed completely");
