@@ -6,7 +6,7 @@
 [![Passport.js](https://img.shields.io/badge/Auth-Passport.js-blue.svg?logo=passport)](https://www.passportjs.org/)
 [![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
 
-A full-stack web application replicating core functionalities of **Airbnb**, built with **Node.js**, **Express.js**, **MongoDB**, **Passport.js**, and **EJS**. Wanderlust follows an **MVC (Model-View-Controller)** architecture and allows users to sign up, log in, explore, create, edit, and manage curated travel accommodation listings around the world, as well as share and manage property reviews and ratings.
+A full-stack web application replicating core functionalities of **Airbnb**, built with **Node.js**, **Express.js**, **MongoDB**, **Passport.js**, **Cloudinary**, **Mapbox**, and **EJS**. Wanderlust follows an **MVC (Model-View-Controller)** architecture and allows users to sign up, log in, explore and filter curated stays by category, upload listing images to the cloud, view geocoded property locations on interactive maps, and manage property reviews and star ratings.
 
 ---
 
@@ -19,6 +19,7 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 - [RESTful Routes](#-restful-routes)
 - [Prerequisites](#-prerequisites)
 - [Installation & Setup](#-installation--setup)
+- [Environment Variables](#-environment-variables)
 - [Database Seeding](#-database-seeding)
 - [Running the App](#-running-the-app)
 - [Validation & Error Handling](#-validation--error-handling)
@@ -30,7 +31,7 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 
 ## 🌟 Overview
 
-**Wanderlust** is designed to provide travelers and hosts with an intuitive lodging marketplace experience. The application follows an **MVC pattern** with dedicated controllers (`controls/`), Mongoose models (`models/`), EJS views (`views/`), modular Express routers (`routes/`), and centralized auth/validation middleware (`middleware.js`). It includes Passport.js local authentication, owner/author-based authorization, session-backed flash notifications, relational data modeling (users, listings, and reviews with cascading delete cleanup), and schema validation on both client and server sides.
+**Wanderlust** is designed to provide travelers and hosts with a full-featured lodging marketplace experience. The application follows an **MVC pattern** with dedicated controllers (`controls/`), Mongoose models (`models/`), EJS views (`views/`), modular Express routers (`routes/`), cloud storage configuration (`cloudConfig.js`), and centralized auth/validation middleware (`middleware.js`). It includes Passport.js local authentication, owner/author-based authorization, Cloudinary image uploads via Multer, Mapbox forward geocoding and interactive maps, category filtering with a tax-display toggle, session-backed flash notifications, and client/server schema validation.
 
 ---
 
@@ -41,54 +42,55 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
   - Protected routes via `isLoggedIn`, `isOwner`, and `isreviewAuthor` middleware in `middleware.js`.
   - Automatic redirect back to the originally requested page after login (`saveUrl`).
 - **Listing Management (Full CRUD)**:
-  - **Create**: Authenticated users can add new listings with custom titles, descriptions, pricing, locations, countries, and images (automatically linked to `req.user._id` as owner).
-  - **Read**: Explore all property listings in a responsive card grid, or click into a listing for detailed views with owner and populated review author info (with flash error redirection if a listing ID is not found).
-  - **Update**: Only the listing owner can edit listing details via pre-filled forms and redirect back to the listing's detail page.
-  - **Delete**: Only the listing owner can remove a listing, with cascading deletion of all associated reviews.
-- **Reviews & Ratings System**:
-  - Authenticated users can leave reviews with ratings (1 to 5) and comments for any property.
-  - View all community reviews presented in a clean card layout on the listing details page.
-  - Only the review author can delete their review, with automatic Mongoose `$pull` reference cleanup from the parent listing.
-- **MVC Architecture & Modular Routing**:
-  - Separation of concerns across `models/`, `views/`, `controls/`, `routes/`, and `middleware.js` (using `mergeParams: true` in `routes/review.js` for nested review routes).
+  - **Create**: Authenticated users can add listings with a title, description, price, location, country, category, and uploaded image (`multer` + `multer-storage-cloudinary`), automatically geocoded to GeoJSON `Point` coordinates and linked to `req.user._id` as owner.
+  - **Read**: Browse all stays in a responsive card grid, filter by category (`?category=...`), or open a listing's detail page with owner info, populated review authors, and an interactive Mapbox map.
+  - **Update**: Only the listing owner can edit listing details (with optional replacement image upload and automatic re-geocoding when location changes).
+  - **Delete**: Only the listing owner can remove a listing, triggering cascading deletion of all associated reviews via a Mongoose `findOneAndDelete` post hook.
+- **Category Filtering & Tax Toggle**:
+  - Filter listings by 10 categories (`Trending`, `Room`, `Iconic cities`, `Mountains`, `Castle`, `Fun pools`, `Camping`, `Farms`, `Boats`, `Igloo`) via `GET /listings?category=...`.
+  - Responsive filter bar that collapses into a **Filters** toggle button on viewports below `768px`.
+  - Interactive **"Display Total after taxes"** switch in `views/listings/index.ejs` to toggle `+ 18%GST` display on listing prices.
+- **Cloud Image Uploads**:
+  - Direct image uploads (`png`, `jpg`, `jpeg`) handled by `multer` and stored in the `wanderlust_DEV` folder on **Cloudinary** (`cloudConfig.js`), with thumbnail URL transformation on the edit page.
+- **Interactive Maps & Geocoding**:
+  - Forward geocoding via `@mapbox/mapbox-sdk` (`controls/listing.js` and `init/index.js`) converts `location` and `country` into `[lng, lat]` GeoJSON coordinates stored in `listing.geometry`.
+  - Interactive **Mapbox GL JS** (`v3.37.0`) map with navigation controls and a red marker on `views/listings/show.ejs` (`public/js/map.js`).
+- **Reviews & Star Ratings System**:
+  - Authenticated users can submit ratings (`1` to `5`) using the `starability-basic` star rating UI (`public/css/rating.css`) and comments.
+  - Community reviews render with `starability-result` star displays on the listing detail page.
+  - Only the review author can delete their review, with `$pull` reference cleanup on the parent listing.
 - **Session & Flash Notifications**:
   - Cookie-based session management powered by `express-session`.
-  - Dismissible success and error alert banners rendered via `connect-flash` and `views/includes/flash.ejs`, with `currUser`, `success`, and `error` exposed globally via `res.locals`.
+  - Dismissible success and error alert banners rendered via `connect-flash` and `views/includes/flash.ejs`, with `currUser`, `success`, and `error` exposed via `res.locals`.
 - **Responsive & Modern UI**:
-  - Templating powered by `ejs-mate` layouts and modular EJS partials (Navbar, Footer, Flash alerts).
-  - Styling using Bootstrap 6 (Alpha), Google Fonts (`Google Sans`, `Plus Jakarta Sans`, `DM Sans`), and Font Awesome.
-  - Currency localized display in Indian Rupees (INR).
-- **Client & Server Validation**:
-  - Client-side form validation feedback with `public/js/validateForm.js`.
-  - Server-side schema verification powered by **Joi** (`schema.js`) for listings and reviews.
-- **Centralized Error Handling**:
-  - Custom `ExpressError` class for standard HTTP status codes.
-  - `wrapAsync` utility function to catch and forward asynchronous exceptions without crashing the server.
-  - Dedicated error display page (`views/listings/error.ejs`) and catch-all 404 handler.
-- **Database Seeding**:
-  - Pre-configured dataset with curated vacation stays across global destinations.
+  - Templating powered by `ejs-mate` layouts (`views/layouts/boilerplate.ejs`) and modular partials (`navbar.ejs`, `footer.ejs`, `flash.ejs`).
+  - Styled with **Bootstrap 6 (`v6.0.0-alpha.1`)**, responsive drawer navigation (`<dialog class="drawer drawer-end">`), Google Fonts, Font Awesome (`v7.3.1`), custom SVG compass favicon, and INR (`₹`) currency formatting.
+- **Client & Server Validation & Error Handling**:
+  - Client-side validation with `public/js/validateForm.js` and server-side **Joi** schemas (`schema.js`).
+  - Custom `ExpressError` class, `wrapAsync` async wrapper, catch-all 404 handler, and `views/listings/error.ejs`.
 
 ---
 
 ## 🛠 Tech Stack
 
 ### **Backend**
-- **Node.js** - Asynchronous event-driven JavaScript runtime environment
-- **Express.js** - Fast, minimalist web framework with modular `express.Router()`
-- **MongoDB** - NoSQL document database
-- **Mongoose** - MongoDB object modeling for Node.js
-- **Passport.js** (`passport`, `passport-local`, `passport-local-mongoose`) - Authentication and password hashing/salting middleware
-- **Express-Session** - Session middleware for managing user sessions and cookies
-- **Connect-Flash** - Flash message middleware for displaying one-time success/error alerts
-- **Joi** - Schema description language and server-side data validator
+- **Node.js** - JavaScript runtime environment
+- **Express.js (`^5.3.0`)** - Web framework with modular `express.Router()`
+- **MongoDB & Mongoose (`^9.11.4`)** - NoSQL database and ODM with GeoJSON support and middleware hooks
+- **Passport.js** (`passport`, `passport-local`, `passport-local-mongoose`) - Authentication and password hashing/salting
+- **Cloudinary & Multer** (`cloudinary`, `multer`, `multer-storage-cloudinary`) - Cloud image storage and multipart form handling
+- **Mapbox SDK** (`@mapbox/mapbox-sdk`) - Server-side forward geocoding
+- **Express-Session & Connect-Flash** - Session management and flash alerts
+- **Joi (`^18.3.2`)** - Server-side schema validation
+- **Dotenv** - Environment variable loading in development
 - **Method-Override** - HTTP verb simulation (`PATCH`, `DELETE`) for HTML forms
 
 ### **Frontend & Templating**
-- **EJS (Embedded JavaScript)** - Templating engine for dynamic HTML rendering
-- **EJS-Mate** - Layout and boilerplate engine for EJS
-- **Bootstrap 6 (Alpha)** - Responsive layout and UI component library
-- **Font Awesome** - Scalable vector icons
-- **Custom CSS** - Styling and typography
+- **EJS (`^7.0.2`) & EJS-Mate** - Templating and layout engine
+- **Bootstrap 6 (`v6.0.0-alpha.1`)** - Responsive grid, drawer, collapse, and UI utilities
+- **Mapbox GL JS (`v3.37.0`)** - Interactive client-side maps
+- **Font Awesome (`v7.3.1`)** - Vector icons
+- **Custom CSS** - Layout, card, map, navbar, and Starability rating styles (`public/css/style.css`, `public/css/rating.css`)
 
 ---
 
@@ -97,44 +99,47 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 ```text
 AirBnb/
 ├── controls/                 # MVC Controller handlers
-│   ├── listing.js            # Listing controller actions (showAll, showNew, addNew, showListing, showEdit, editListing, deleteListing)
-│   └── review.js             # Review controller actions (addReview, deleteReview)
+│   ├── listing.js            # Listing CRUD, category filtering & Mapbox geocoding
+│   └── review.js             # Review creation and deletion handlers
 ├── init/                     # Database initialization and seed data
-│   ├── data.js               # Sample listing dataset
-│   └── index.js              # Script to populate MongoDB with initial data and default owner
+│   ├── data.js               # Sample listing dataset with categories
+│   └── index.js              # Seeds MongoDB with geocoded sample listings
 ├── models/                   # Mongoose schemas and data models
-│   ├── listing.js            # Listing schema (owner ref, reviews ref & cascade delete hook)
-│   ├── review.js             # Review schema (author ref, rating 1-5, comment)
+│   ├── listing.js            # Listing schema (image, geometry Point, category enum, owner & reviews refs, cascade delete hook)
+│   ├── review.js             # Review schema (author ref, rating 1-5, comment, createdAt)
 │   └── user.js               # User schema with passport-local-mongoose plugin
 ├── public/                   # Static assets served by Express
 │   ├── css/
-│   │   └── style.css         # Custom layout, card, and navbar styles
+│   │   ├── rating.css        # Starability star rating styles
+│   │   └── style.css         # Custom layout, card, navbar, and map styles
 │   └── js/
+│       ├── map.js            # Mapbox GL JS initialization & marker rendering
 │       └── validateForm.js   # Client-side form validation script
 ├── routes/                   # Modular Express Router definitions
-│   ├── listings.js           # Listing CRUD routes mapped to controls/listing.js
+│   ├── listings.js           # Listing CRUD routes + Multer upload & Joi validation
 │   ├── review.js             # Nested review routes (mergeParams: true)
 │   └── user.js               # User signup, login, and logout routes
 ├── utils/                    # Helper utilities
 │   ├── ExpressError.js       # Custom error class
-│   └── wrapAsync.js          # Async wrapper middleware for route handlers
+│   └── wrapAsync.js          # Async wrapper for route handlers
 ├── views/                    # EJS templates
 │   ├── includes/             # Shared partials
-│   │   ├── flash.ejs         # Dismissible success & error flash alert partial
+│   │   ├── flash.ejs         # Dismissible success & error flash alerts
 │   │   ├── footer.ejs        # Footer component with links & social icons
-│   │   └── navbar.ejs        # Responsive navigation bar (auth-aware links)
+│   │   └── navbar.ejs        # Responsive drawer navbar with search bar UI & auth-aware links
 │   ├── layouts/
-│   │   └── boilerplate.ejs   # Base layout with CDN links, flash partial, & boilerplate markup
+│   │   └── boilerplate.ejs   # Base layout with CDN links, SVG favicon & flash partial
 │   ├── listings/             # Listing view templates
-│   │   ├── edit.ejs          # Edit listing form
+│   │   ├── edit.ejs          # Edit listing form (with image preview & category selection)
 │   │   ├── error.ejs         # Error display page
-│   │   ├── index.ejs         # All listings catalog page
+│   │   ├── index.ejs         # Listings catalog with collapsible category filters & GST toggle
 │   │   ├── new.ejs           # Create listing form
-│   │   └── show.ejs          # Listing details view with review form & list
+│   │   └── show.ejs          # Listing details, Starability reviews & Mapbox map
 │   └── users/                # User authentication view templates
 │       ├── login.ejs         # Login form
 │       └── signup.ejs        # Sign up form
 ├── app.js                    # Entry point: DB connection, session/passport/flash setup, router mounting & error middleware
+├── cloudConfig.js            # Cloudinary & Multer-Storage-Cloudinary configuration
 ├── middleware.js             # Auth, ownership, redirect URL, and review validation middleware
 ├── schema.js                 # Joi validation schemas (listings & reviews)
 ├── package.json              # Project metadata, scripts, and dependencies
@@ -146,46 +151,48 @@ AirBnb/
 
 ## 🧭 RESTful Routes
 
-The application follows standard REST architectural conventions, organized into modular routers in `routes/listings.js`, `routes/review.js`, and `routes/user.js`:
+The application follows REST conventions across `routes/listings.js`, `routes/review.js`, and `routes/user.js`:
 
 ### Listings Routes (`/listings`)
 
 | HTTP Method | Route | Middleware | Description | Action / View |
 |:---|:---|:---|:---|:---|
 | **GET** | `/` | — | Root health check | Simple landing message |
-| **GET** | `/listings` | — | Display list of all listings | `controls/listing.js` (`showAll`) → `views/listings/index.ejs` |
+| **GET** | `/listings` | — | Display all listings (supports `?category=...`) | `controls/listing.js` (`showAll`) → `views/listings/index.ejs` |
 | **GET** | `/listings/new` | `isLoggedIn` | Form to create a new listing | `controls/listing.js` (`showNew`) → `views/listings/new.ejs` |
-| **POST** | `/listings` | `validateListing`, `isLoggedIn` | Create a new listing | `controls/listing.js` (`addNew`) → Save with owner, flash success & redirect to `/listings` |
-| **GET** | `/listings/:id` | — | Show specific listing, owner & reviews | `controls/listing.js` (`showListing`) → `views/listings/show.ejs` (or flash error & redirect if missing) |
+| **POST** | `/listings` | `isLoggedIn`, `upload.single`, `validateListing` | Create a new listing with image & geocoding | `controls/listing.js` (`addNew`) → Save & redirect to `/listings` |
+| **GET** | `/listings/:id` | — | Show listing details, owner, reviews & map | `controls/listing.js` (`showListing`) → `views/listings/show.ejs` |
 | **GET** | `/listings/:id/edit` | `isLoggedIn`, `isOwner` | Form to edit an existing listing | `controls/listing.js` (`showEdit`) → `views/listings/edit.ejs` |
-| **PATCH** | `/listings/:id` | `validateListing`, `isLoggedIn`, `isOwner` | Update a specific listing | `controls/listing.js` (`editListing`) → Update DB, flash success & redirect to `/listings/:id` |
-| **DELETE** | `/listings/:id` | `isLoggedIn`, `isOwner` | Delete a specific listing | `controls/listing.js` (`deleteListing`) → Delete listing & associated reviews, flash success & redirect to `/listings` |
+| **PATCH** | `/listings/:id` | `isLoggedIn`, `isOwner`, `upload.single`, `validateListing` | Update listing, optional image & coordinates | `controls/listing.js` (`editListing`) → Save & redirect to `/listings/:id` |
+| **DELETE** | `/listings/:id` | `isLoggedIn`, `isOwner` | Delete a listing and its reviews | `controls/listing.js` (`deleteListing`) → Redirect to `/listings` |
 
 ### Reviews Routes (`/listings/:id/reviews`)
 
 | HTTP Method | Route | Middleware | Description | Action / View |
 |:---|:---|:---|:---|:---|
-| **POST** | `/listings/:id/reviews` | `isLoggedIn`, `validateReview` | Create a new review for a listing | Validate, save review with author, push ref to listing & redirect to `/listings/:id` |
-| **DELETE** | `/listings/:id/reviews/:reviewId` | `isLoggedIn`, `isreviewAuthor` | Delete a review from a listing | Remove review document, `$pull` ref from listing & redirect to `/listings/:id` |
+| **POST** | `/listings/:id/reviews` | `isLoggedIn`, `validateReview` | Create a new review for a listing | `controls/review.js` (`addReview`) → Save & redirect to `/listings/:id` |
+| **DELETE** | `/listings/:id/reviews/:reviewId` | `isLoggedIn`, `isreviewAuthor` | Delete a review from a listing | `controls/review.js` (`deleteReview`) → `$pull` ref & redirect to `/listings/:id` |
 
 ### User & Authentication Routes (`/`)
 
 | HTTP Method | Route | Middleware | Description | Action / View |
 |:---|:---|:---|:---|:---|
 | **GET** | `/signup` | — | Render user registration form | `views/users/signup.ejs` |
-| **POST** | `/signup` | — | Register and log in a new user | Create user via `User.register`, log in, flash welcome & redirect to `/listings` |
+| **POST** | `/signup` | — | Register and log in a new user | Create user via `User.register`, log in & redirect to `/listings` |
 | **GET** | `/login` | — | Render user login form | `views/users/login.ejs` |
 | **POST** | `/login` | `saveUrl`, `passport.authenticate` | Authenticate existing user | Flash success & redirect to saved URL or `/listings` |
-| **GET** | `/logout` | — | Log out the current user | End session via `req.logout`, flash message & redirect to `/listings` |
+| **GET** | `/logout` | — | Log out the current user | End session via `req.logout` & redirect to `/listings` |
 
 ---
 
 ## 📋 Prerequisites
 
-Before running the project locally, ensure you have the following installed:
+Before running the project locally, ensure you have:
 
 - [Node.js](https://nodejs.org/) (version 18.x or higher)
-- [MongoDB Community Server](https://www.mongodb.com/try/download/community) running locally on port `27017` (or a remote [MongoDB Atlas](https://www.mongodb.com/atlas) URI)
+- [MongoDB Community Server](https://www.mongodb.com/try/download/community) running locally on port `27017`
+- A [Cloudinary](https://cloudinary.com/) account (for image uploads)
+- A [Mapbox](https://www.mapbox.com/) access token (for geocoding and interactive maps)
 - [Git](https://git-scm.com/)
 
 ---
@@ -203,7 +210,9 @@ Before running the project locally, ensure you have the following installed:
    npm install
    ```
 
-3. **Verify MongoDB Connection**:
+3. **Configure environment variables** (see [Environment Variables](#-environment-variables) below).
+
+4. **Verify MongoDB Connection**:
    Make sure your local MongoDB daemon is running:
    ```bash
    # On macOS/Linux (using Homebrew/systemd)
@@ -212,13 +221,26 @@ Before running the project locally, ensure you have the following installed:
    net start MongoDB
    ```
 
-   > Default connection URI configured in `app.js`: `mongodb://127.0.0.1:27017/wanderlust`
+   > Default connection URI configured in `app.js` and `init/index.js`: `mongodb://127.0.0.1:27017/wanderlust`
+
+---
+
+## 🔐 Environment Variables
+
+Create a `.env` file in the root directory (ignored by Git via `.gitignore`) with the following keys:
+
+```env
+CLOUD_NAME=your_cloudinary_cloud_name
+API_KEY=your_cloudinary_api_key
+API_SECRET=your_cloudinary_api_secret
+MAP_TOKEN=your_mapbox_access_token
+```
 
 ---
 
 ## 📦 Database Seeding
 
-To seed your MongoDB database with sample vacation stays:
+To populate your MongoDB database with sample vacation stays (each automatically geocoded via Mapbox):
 
 ```bash
 node init/index.js
@@ -234,7 +256,7 @@ Data saved succesfully
 
 ## 💻 Running the App
 
-Start the Express development server:
+Start the Express server:
 
 ```bash
 node app.js
@@ -245,7 +267,7 @@ Or with `nodemon` for auto-reloading during development:
 npx nodemon app.js
 ```
 
-Once started, open your web browser and navigate to:
+Once started, open your browser and navigate to:
 ```text
 http://localhost:8080/listings
 ```
@@ -255,27 +277,26 @@ http://localhost:8080/listings
 ## 🛡 Validation & Error Handling
 
 - **Client-Side Validation**:
-  Forms use Bootstrap validation styles alongside custom validation logic in `public/js/validateForm.js` to prevent submitting empty or invalid inputs.
-
+  Forms use Bootstrap validation attributes alongside custom validation logic in `public/js/validateForm.js`.
 - **Server-Side Validation**:
-  - Incoming listing requests are validated by `validateListing` in `routes/listings.js` against `listingSchema` in `schema.js`.
-  - Incoming review requests are validated by `validateReview` in `middleware.js` against `reviewSchema` in `schema.js` (requiring ratings between 1 and 5 and comments).
-  - Any malformed data immediately triggers a `400 Bad Request` with descriptive error details.
-
+  - Listing payloads are validated by `validateListing` in `routes/listings.js` against `listingSchema` in `schema.js`.
+  - Review payloads are validated by `validateReview` in `middleware.js` against `reviewSchema` in `schema.js` (ratings `1`–`5` and non-empty comment).
+  - Invalid payloads throw an `ExpressError` with `400 Bad Request`.
 - **Global Error Handling & Flash Feedback**:
-  - Asynchronous route handlers use `wrapAsync` to forward exceptions to the centralized error middleware in `app.js`, which renders `views/listings/error.ejs` with status codes and error messages.
+  - Async route handlers use `wrapAsync` to forward errors to the centralized error middleware in `app.js`, which renders `views/listings/error.ejs`.
   - Session-backed flash messages (`express-session` + `connect-flash`) surface operation feedback via `res.locals.success` / `res.locals.error` and `views/includes/flash.ejs`.
 
 ---
 
 ## 🔮 Future Enhancements
 
-- [x] **User Authentication & Authorization**: User registration, login, and ownership/author permissions using Passport.js.
-- [x] **Reviews & Ratings**: Allow guests to leave reviews and 1–5 star ratings for stays.
-- [x] **MVC Refactoring**: Separate controller logic into `controls/` (`controls/listing.js` implemented; `controls/review.js` created).
-- [ ] **Interactive Maps**: Integrate Mapbox SDK or Google Maps API for geolocation visualization.
-- [ ] **Cloud Image Uploads**: Replace URL inputs with file uploads directly to Cloudinary or AWS S3.
-- [ ] **Search & Filtering**: Search by location, title, or filter by category (Beachfront, Cabins, Iconic Cities).
+- [x] **User Authentication & Authorization**: Registration, login, and ownership/author permissions using Passport.js.
+- [x] **Reviews & Star Ratings**: 1–5 star ratings (`starability`) and review management.
+- [x] **MVC Refactoring**: Controllers separated into `controls/listing.js` and `controls/review.js`.
+- [x] **Interactive Maps**: Mapbox forward geocoding and Mapbox GL JS property maps.
+- [x] **Cloud Image Uploads**: Multer + Cloudinary image upload and storage.
+- [x] **Category Filtering & Tax Toggle**: Category filter bar with responsive mobile collapse and GST price toggle.
+- [ ] **Location Search**: Wire the navbar search form in `views/includes/navbar.ejs` to filter listings by location/destination on the backend.
 
 ---
 

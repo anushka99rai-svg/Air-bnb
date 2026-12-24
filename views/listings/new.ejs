@@ -1,7 +1,7 @@
 <% layout("/layouts/boilerplate") -%>
     <div class="row">
         <div class="col-8 offset-2">
-    <form action="/listings" method="POST" data-bs-validate novalidate>
+    <form action="/listings" method="POST" data-bs-validate novalidate enctype="multipart/form-data">
          <br><br>
     <h3>Create a new Listing</h3>
 
@@ -19,8 +19,9 @@
     </div>
 
     <div class="mb-3">
-        <label for="image" class="form-label">Image</label>
-        <input name="listing[image]"  type="text" class="form-control" id="image" required>
+        <label for="image" class="form-label">Upload Image</label>
+        <input name="listing[image]"  type="file" class="form-control" id="image" required>
+        required
         <div class="invalid-feedback">Image Required</div>
     </div>
 
@@ -43,6 +44,23 @@
         <label for="country" class="form-label">Country</label>
          <input name="listing[country]" type="text" id="country" class="form-control" placeholder="India" required>
          <div class="invalid-feedback">Enter a valid country name</div>
+    </div>
+    
+    <div class="mb-3">
+    <label for="category" class="form-label">Category</label>
+    <select class="form-select" id="category" name="listing[category]" required>
+      <option value="">Choose a category...</option>
+      <option value="Trending">Trending</option>
+      <option value="Room">Room</option>
+      <option value="Iconic cities">Iconic cities</option>
+      <option value="Mountains">Mountains</option>
+      <option value="Castle">Castle</option>
+      <option value="Fun pools">Fun pools</option>
+      <option value="Camping">Camping</option>
+      <option value="Farms">Farms</option>
+      <option value="Boats">Boats</option>
+      <option value="Igloo">Igloo</option>
+    </select>
     </div>
 
     <div class="mb-3">

@@ -6,6 +6,9 @@ const ExpressError=require("../utils/ExpressError.js");
 const {listingSchema}=require("../schema.js");
 const {isLoggedIn,isOwner}=require("../middleware.js");
 const listingControl=require("../controls/listing.js");
+const multer=require("multer");
+const {storage}=require("../cloudConfig.js");
+const upload=multer({storage});
 
 const validateListing=(req,res,next)=>{
      let {error}=listingSchema.validate(req.body);
@@ -21,13 +24,13 @@ router.get("/",wrapAsync(listingControl.showAll));
 
 router.get("/new",isLoggedIn,listingControl.showNew);
 
-router.post("/",validateListing,isLoggedIn,wrapAsync(listingControl.addNew));
+router.post("/",isLoggedIn,upload.single("listing[image]"),validateListing,wrapAsync(listingControl.addNew));
 
 router.get("/:id",wrapAsync(listingControl.showListing));
 
 router.get("/:id/edit",isLoggedIn,isOwner,wrapAsync(listingControl.showEdit));
 
-router.patch("/:id",validateListing,isLoggedIn,isOwner,wrapAsync(listingControl.editListing));
+router.patch("/:id",isLoggedIn,isOwner,upload.single("listing[image]"),validateListing,wrapAsync(listingControl.editListing));
 
 router.delete("/:id",isLoggedIn,isOwner,wrapAsync(listingControl.deleteListing));
 

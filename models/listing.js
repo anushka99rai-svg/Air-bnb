@@ -9,9 +9,8 @@ const listingSchema=new Schema({
     },
     description:String,
     image:{
-        type:String,
-        default:"https://unsplash.com/photos/brown-hut-near-body-of-water-oji_NGmBI5o",
-        set:(v)=> v===""?"https://unsplash.com/photos/brown-hut-near-body-of-water-oji_NGmBI5o":v
+        url:String,
+        filename:String
     },
     price:{
         type:Number,
@@ -34,6 +33,21 @@ const listingSchema=new Schema({
     owner:{
         type:Schema.Types.ObjectId,
         ref:"User"
+    },
+    geometry: {
+    type: {
+      type: String, // Don't do `{ location: { type: String } }`
+      enum: ['Point'], // 'location.type' must be 'Point'
+      required: true
+    },
+    coordinates: {
+      type: [Number],
+      required: true
+    },
+},
+category:{
+        type:"String",
+        enum:["Trending","Room","Iconic cities","Mountains","Castle","Fun pools","Camping","Farms","Boats","Igloo"]
     }
 });
 
