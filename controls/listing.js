@@ -47,8 +47,8 @@ module.exports.addNew = async (req, res) => {
     }
     newListing.owner = req.user._id;
     if (req.file) {
-        let url = req.file.path;
-        let filename = req.file.filename;
+        let url = req.file.secure_url || req.file.url;
+        let filename = req.file.public_id;
         newListing.image = { url, filename };
     }
     newListing.geometry = geometry;
@@ -88,8 +88,8 @@ module.exports.editListing=async(req, res)=>{
         }
     }
     if(typeof req.file !== "undefined"){
-        let url=req.file.path;
-        let filename=req.file.filename;
+        let url = req.file.secure_url || req.file.url;
+        let filename = req.file.public_id;
         listing.image={url,filename};
     }
     await listing.save();

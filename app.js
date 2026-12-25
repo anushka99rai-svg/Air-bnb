@@ -20,10 +20,10 @@ const reviewRoute=require("./routes/review.js");
 const userRoute=require("./routes/user.js");
 
 const session=require("express-session");
-const MongoStore = require('connect-mongo');
+const {MongoStore} = require('connect-mongo');
 const flash= require("connect-flash");
 
-const store=MongoStore.connect({
+const store=MongoStore.create({
     mongoUrl:dbUrl,
     crypto:{
         secret:process.env.SECRET
