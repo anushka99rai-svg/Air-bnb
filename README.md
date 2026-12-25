@@ -5,8 +5,11 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-green.svg?logo=mongodb)](https://www.mongodb.com/)
 [![Passport.js](https://img.shields.io/badge/Auth-Passport.js-blue.svg?logo=passport)](https://www.passportjs.org/)
 [![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](https://opensource.org/licenses/ISC)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7.svg?logo=render)](https://wanderlust-xeu7.onrender.com/listings)
 
 A full-stack web application replicating core functionalities of **Airbnb**, built with **Node.js**, **Express.js**, **MongoDB**, **Passport.js**, **Cloudinary**, **Mapbox**, and **EJS**. Wanderlust follows an **MVC (Model-View-Controller)** architecture and allows users to sign up, log in, explore and filter curated stays by category, upload listing images to the cloud, view geocoded property locations on interactive maps, and manage property reviews and star ratings.
+
+> 🌐 **Live Demo:** [https://wanderlust-xeu7.onrender.com/listings](https://wanderlust-xeu7.onrender.com/listings)
 
 ---
 
@@ -22,6 +25,7 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 - [Environment Variables](#-environment-variables)
 - [Database Seeding](#-database-seeding)
 - [Running the App](#-running-the-app)
+- [Live Demo](#-live-demo)
 - [Validation & Error Handling](#-validation--error-handling)
 - [Future Enhancements](#-future-enhancements)
 - [Author](#-author)
@@ -213,7 +217,7 @@ Before running the project locally, ensure you have:
 3. **Configure environment variables** (see [Environment Variables](#-environment-variables) below).
 
 4. **Verify MongoDB Connection**:
-   Make sure your local MongoDB daemon is running:
+   Use a **MongoDB Atlas** cluster URI in `MONGODB_URI`, or ensure your local MongoDB daemon is running if using a local URI (`mongodb://127.0.0.1:27017/wanderlust`):
    ```bash
    # On macOS/Linux (using Homebrew/systemd)
    brew services start mongodb-community
@@ -221,7 +225,7 @@ Before running the project locally, ensure you have:
    net start MongoDB
    ```
 
-   > `app.js` connects to the database URI defined in `MONGODB_URI` (via `.env`), while `init/index.js` uses `mongodb://127.0.0.1:27017/wanderlust` for local seeding.
+   > Both `app.js` and `init/index.js` connect to the MongoDB URI defined in `MONGODB_URI` (via `.env`).
 
 ---
 
@@ -273,6 +277,19 @@ Once started, open your browser and navigate to:
 ```text
 http://localhost:8080/listings
 ```
+
+---
+
+## 🌐 Live Demo
+
+The application is deployed on **Render** and backed by **MongoDB Atlas**:
+
+- **Live App:** [https://wanderlust-xeu7.onrender.com/listings](https://wanderlust-xeu7.onrender.com/listings)
+
+### Deployment Notes (Render)
+- Configure the same keys from [Environment Variables](#-environment-variables) (`MONGODB_URI`, `SECRET`, `CLOUD_NAME`, `API_KEY`, `API_SECRET`, `MAP_TOKEN`) in Render's **Environment** settings.
+- Allow Render's outbound connections in **MongoDB Atlas → Network Access** (e.g., `0.0.0.0/0`).
+- Use `node app.js` as the start command.
 
 ---
 
