@@ -1,6 +1,6 @@
 # 🌍 Wanderlust (Airbnb Clone)
 
-[![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green.svg?logo=node.js)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-24.13.0-green.svg?logo=node.js)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-5.x-lightgrey.svg?logo=express)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-green.svg?logo=mongodb)](https://www.mongodb.com/)
 [![Passport.js](https://img.shields.io/badge/Auth-Passport.js-blue.svg?logo=passport)](https://www.passportjs.org/)
@@ -60,7 +60,7 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
   - Community reviews render with `starability-result` star displays on the listing detail page.
   - Only the review author can delete their review, with `$pull` reference cleanup on the parent listing.
 - **Session & Flash Notifications**:
-  - Cookie-based session management powered by `express-session`.
+  - Session management powered by `express-session` with MongoDB session storage (`connect-mongo`) and `SECRET` / `MONGODB_URI` environment configuration.
   - Dismissible success and error alert banners rendered via `connect-flash` and `views/includes/flash.ejs`, with `currUser`, `success`, and `error` exposed via `res.locals`.
 - **Responsive & Modern UI**:
   - Templating powered by `ejs-mate` layouts (`views/layouts/boilerplate.ejs`) and modular partials (`navbar.ejs`, `footer.ejs`, `flash.ejs`).
@@ -74,13 +74,13 @@ A full-stack web application replicating core functionalities of **Airbnb**, bui
 ## 🛠 Tech Stack
 
 ### **Backend**
-- **Node.js** - JavaScript runtime environment
+- **Node.js (`24.13.0`)** - JavaScript runtime environment (`engines.node` in `package.json`)
 - **Express.js (`^5.3.0`)** - Web framework with modular `express.Router()`
 - **MongoDB & Mongoose (`^9.11.4`)** - NoSQL database and ODM with GeoJSON support and middleware hooks
 - **Passport.js** (`passport`, `passport-local`, `passport-local-mongoose`) - Authentication and password hashing/salting
 - **Cloudinary & Multer** (`cloudinary`, `multer`, `multer-storage-cloudinary`) - Cloud image storage and multipart form handling
 - **Mapbox SDK** (`@mapbox/mapbox-sdk`) - Server-side forward geocoding
-- **Express-Session & Connect-Flash** - Session management and flash alerts
+- **Express-Session, Connect-Mongo & Connect-Flash** - MongoDB-backed session management and flash alerts
 - **Joi (`^18.3.2`)** - Server-side schema validation
 - **Dotenv** - Environment variable loading in development
 - **Method-Override** - HTTP verb simulation (`PATCH`, `DELETE`) for HTML forms
@@ -189,8 +189,8 @@ The application follows REST conventions across `routes/listings.js`, `routes/re
 
 Before running the project locally, ensure you have:
 
-- [Node.js](https://nodejs.org/) (version 18.x or higher)
-- [MongoDB Community Server](https://www.mongodb.com/try/download/community) running locally on port `27017`
+- [Node.js](https://nodejs.org/) (`24.13.0` specified in `package.json` `engines`)
+- [MongoDB](https://www.mongodb.com/) (a [MongoDB Atlas](https://www.mongodb.com/atlas) URI or local [MongoDB Community Server](https://www.mongodb.com/try/download/community) running on port `27017`)
 - A [Cloudinary](https://cloudinary.com/) account (for image uploads)
 - A [Mapbox](https://www.mapbox.com/) access token (for geocoding and interactive maps)
 - [Git](https://git-scm.com/)
@@ -221,7 +221,7 @@ Before running the project locally, ensure you have:
    net start MongoDB
    ```
 
-   > Default connection URI configured in `app.js` and `init/index.js`: `mongodb://127.0.0.1:27017/wanderlust`
+   > `app.js` connects to the database URI defined in `MONGODB_URI` (via `.env`), while `init/index.js` uses `mongodb://127.0.0.1:27017/wanderlust` for local seeding.
 
 ---
 
@@ -230,6 +230,8 @@ Before running the project locally, ensure you have:
 Create a `.env` file in the root directory (ignored by Git via `.gitignore`) with the following keys:
 
 ```env
+MONGODB_URI=your_mongodb_connection_string
+SECRET=your_session_secret_key
 CLOUD_NAME=your_cloudinary_cloud_name
 API_KEY=your_cloudinary_api_key
 API_SECRET=your_cloudinary_api_secret
