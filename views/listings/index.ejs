@@ -1,43 +1,45 @@
 <% layout("/layouts/boilerplate") -%>
     <style>
-        #filters{
-          display:flex;
-          flex-wrap:wrap;
-          align-items: center;
+        #filters {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem 1.5rem;
+            margin-top: 1.5rem;
         }
-        .filter{
+        .filter {
             text-decoration: none;
             color: inherit;
             text-align: center;
-            margin-right: 2rem;
-            margin-top:2rem;
-            opacity:0.7;
+            opacity: 0.7;
+        }
+        .filter p {
+            margin-bottom: 0;
         }
         .filter:hover,
-        .filter.active{
-            opacity:1;
-            cursor:pointer;
+        .filter.active {
+            opacity: 1;
+            cursor: pointer;
         }
-        .filter.active{
+        .filter.active {
             border-bottom: 2px solid black;
         }
-        .tax-info{
-            display:none;
+        .tax-info {
+            display: none;
         }
-        .tax-toggle{
-            border:1px solid black;
+        .tax-toggle {
+            border: 1px solid black;
             border-radius: 10px;
-            padding:1rem;
-            height:3.5rem;
+            padding: 1rem;
+            height: 3.5rem;
             display: flex;
             align-items: center;
-            margin-left: 5rem;
+            margin-left: auto;
         }
         @media (max-width: 767.98px) {
-         .tax-toggle {
-           margin-left: 0;
-           margin-top: 1rem;
-        }
+            .tax-toggle {
+                margin-left: 0;
+            }
         }
         @media (min-width: 768px) {
             #filtersCollapse.collapse:not(.show) {
