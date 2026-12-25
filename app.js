@@ -66,7 +66,7 @@ main().then(()=>{
 })
 
 app.get("/",(req,res)=>{
-    res.send("Starting working");
+    res.redirect("/listings");
 })
 
 app.use(session(sessionOptions));
